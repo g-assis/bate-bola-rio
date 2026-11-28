@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>BATE-BOLA | Pixel Art Experiment</title>
+<style>body{margin:0;background:#111827;color:#f8fafc;font:15px system-ui;text-align:center}header{padding:12px}canvas{display:block;margin:auto;width:min(96vw,900px);aspect-ratio:16/10;image-rendering:pixelated;background:#234c48;border:3px solid #e2b86d;touch-action:none}button{font:inherit;padding:10px 16px;margin:5px;border:0;border-radius:8px;background:#e2b86d;color:#1c1917;font-weight:bold}small{display:block;color:#cbd5e1;margin:10px}</style>
+<header><strong>BATE-BOLA RIO — Pixel Art / Experimento 01</strong><div id="hud">Rodado vs Bot</div></header>
+<canvas id="game" width="480" height="300"></canvas>
+<div><button id="attack">Ataque (J)</button><button id="special">Giro (K)</button><button id="reset">Reiniciar</button></div>
+<small>WASD / setas: mover · J: atacar · K: giro · No celular, arraste na arena para mover</small>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d'),hud=document.getElementById('hud');ctx.imageSmoothingEnabled=false;
+const keys=new Set();let player,bot,particles=[],cool=0,spin=0,over=false,last=0,moveTarget=null;
+function reset(){player={x:120,y:150,hp:100,max:100,face:1};bot={x:365,y:150,hp:100,max:100,face:-1};particles=[];cool=spin=0;over=false;moveTarget=null}reset();
+addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='j')attack();if(e.key.toLowerCase()==='k')special()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function hit(target,dmg,dx,dy){target.hp=Math.max(0,target.hp-dmg);target.x=Math.max(24,Math.min(456,target.x+dx));target.y=Math.max(32,Math.min(270,target.y+dy));particles.push({x:target.x,y:target.y,t:0.35});if(target.hp===0)over=true}
+function attack(){if(over||cool>0)return;cool=.45;if(dist(player,bot)<62)hit(bot,13,Math.sign(bot.x-player.x)*12,0)}
+function special(){if(over||spin>0)return;spin=3;if(dist(player,bot)<95)hit(bot,25,Math.sign(bot.x-player.x)*28,0)}
+document.getElementById('attack').onclick=attack;document.getElementById('special').onclick=special;document.getElementById('reset').onclick=reset;
+function pointer(e){const r=c.getBoundingClientRect();moveTarget={x:(e.clientX-r.left)*480/r.width,y:(e.clientY-r.top)*300/r.height}}
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);pointer(e)});c.addEventListener('pointermove',e=>{if(e.buttons)pointer(e)});c.addEventListener('pointerup',()=>moveTarget=null);
+function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function figure(p,enemy=false){const x=Math.round(p.x),y=Math.round(p.y);rect(x-18,y+19,36,6,'#17302e');const a=enemy?'#e75d77':'#e9c44d',b=enemy?'#f3a5b7':'#6bd7eb';
+rect(x-12,y-34,24,20,'#1b2235');rect(x-8,y-30,16,14,b);rect(x-6,y-26,4,4,'#101827');rect(x+3,y-26,4,4,'#101827');
+rect(x-16,y-13,32,15,a);rect(x-25,y-10,9,21,b);rect(x+16,y-10,9,21,b);
+rect(x-22,y+2,44,15,a);rect(x-27,y+12,54,12,b);rect(x-18,y+24,12,8,'#f4f0e7');rect(x+6,y+24,12,8,'#f4f0e7');
+rect(x-24,y-44,48,4,'#152c2c');rect(x-24,y-44,Math.round(48*p.hp/p.max),4,enemy?'#ff778c':'#7fffa4');
+}
+function draw(){rect(0,0,480,300,'#2b5b51');for(let y=10;y<300;y+=30)for(let x=10;x<480;x+=30)rect(x,y,2,2,'#3c7367');rect(32,36,416,228,'#386b5d');rect(220,36,40,228,'#a98e5c');rect(224,40,32,220,'#c4aa70');rect(192,116,96,68,'#7a754e');rect(201,124,78,52,'#d4b77d');rect(210,133,60,34,'#897d4d');figure(player);figure(bot,true);for(const p of particles){ctx.strokeStyle='#fff2aa';ctx.lineWidth=3;ctx.strokeRect(p.x-20,p.y-40,40,65)}if(over){rect(125,115,230,65,'#142a2b');ctx.fillStyle='#fff';ctx.font='bold 17px monospace';ctx.fillText(bot.hp===0?'VITÓRIA!':'DERROTA!',184,144);ctx.font='11px monospace';ctx.fillText('Reiniciar para jogar novamente',140,163)}}
+function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(!over){let dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));let dy=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));if(moveTarget&&!dx&&!dy){dx=moveTarget.x-player.x;dy=moveTarget.y-player.y;if(Math.hypot(dx,dy)<8)dx=dy=0}const n=Math.hypot(dx,dy)||1;player.x=Math.max(27,Math.min(453,player.x+dx/n*115*dt));player.y=Math.max(42,Math.min(260,player.y+dy/n*115*dt));cool=Math.max(0,cool-dt);spin=Math.max(0,spin-dt);const d=dist(bot,player);if(d>48){bot.x+=(player.x-bot.x)/d*48*dt;bot.y+=(player.y-bot.y)/d*48*dt}bot.timer=(bot.timer||0)-dt;if(d<53&&bot.timer<=0){hit(player,8,Math.sign(player.x-bot.x)*10,0);bot.timer=1.3}}particles=particles.filter(p=>(p.t-=dt)>0);hud.textContent='Rodado '+player.hp+' HP  |  Bot '+bot.hp+' HP  |  Giro '+(spin===0?'pronto':spin.toFixed(1)+'s');draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></html>
